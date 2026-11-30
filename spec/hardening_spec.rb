@@ -104,6 +104,51 @@ module JMESPath
       end
     end
 
+    context 'invalid arguments' do
+      # `1e999` is too large for a float and is parsed as infinity
+      invalid = [
+        'contains(`"abc"`, `1`)',
+        'ceil(`1e999`)',
+        'floor(`1e999`)',
+        'to_string(`1e999`)',
+        'sort([sum([`1e999`, `-1e999`]), `1`])',
+        'sort_by(@, &sum([`1e999`, `-1e999`]))',
+        'min_by(@, &sum([`1e999`, `-1e999`]))',
+        'max_by(@, &sum([`1e999`, `-1e999`]))'
+      ]
+
+      invalid.each do |expression|
+        it "raises a JMESPath error for #{expression}" do
+          expect { JMESPath.search(expression, [1, 2]) }.to raise_error(Errors::Error)
+        end
+
+        it "returns nil for #{expression} when errors are disabled" do
+          expect(JMESPath.search(expression, [1, 2], disable_visit_errors: true)).to be_nil
+        end
+      end
+    end
+
+    context 'invalid expressions' do
+      it 'raises a syntax error for a literal after a projection' do
+        expect { JMESPath.search('[*]`1`', [1]) }.to raise_error(Errors::SyntaxError)
+      end
+
+      it 'raises a syntax error for an invalid byte sequence' do
+        expect { JMESPath.search("\"\xFF\"", {}) }.to raise_error(Errors::SyntaxError)
+      end
+    end
+
+    context 'large indexes' do
+      it 'returns nil for an index that is too large' do
+        expect(JMESPath.search('[99999999999999999999]', [1])).to be_nil
+        expect(JMESPath.search('a[99999999999999999999].b', 'a' => [1])).to be_nil
+      end
+
+      it 'returns the elements that exist for a slice that is too large' do
+        expect(JMESPath.search('[1:99999999999999999999]', [1, 2, 3])).to eq([2, 3])
+      end
+    end
+
     context 'structs' do
       let(:data) { Struct.new(:a).new(Struct.new(:b).new(1)) }
 
