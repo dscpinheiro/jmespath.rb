@@ -153,11 +153,8 @@ module JMESPath
           haystack = args[0]
           needle = args[1]
           if haystack.respond_to?(:to_str)
-            if needle.respond_to?(:to_str)
-              haystack.to_str.include?(needle.to_str)
-            else
-              return maybe_raise Errors::InvalidTypeError, 'contains expects a string needle for a string'
-            end
+            # a string never contains a value that is not a string
+            needle.respond_to?(:to_str) && haystack.to_str.include?(needle.to_str)
           elsif haystack.respond_to?(:to_ary)
             haystack.to_ary.any? { |e| Util.json_equal?(e, needle) }
           else
@@ -628,7 +625,7 @@ module JMESPath
         end
         args.inject({}) do |h, v|
           if v.respond_to?(:to_hash)
-            h.merge(v.to_hash)
+            h.merge(v)
           else
             return maybe_raise Errors::InvalidTypeError, 'function merge() expects object arguments'
           end

@@ -72,7 +72,9 @@ module JMESPath
         if value.respond_to?(:to_ary)
           value.to_ary
         elsif value.respond_to?(:to_hash)
-          value.to_hash
+          hash = value.to_hash
+          # a hash that compares its keys by identity cannot look up an equal key
+          hash.compare_by_identity? ? {}.update(hash) : hash
         elsif value.respond_to?(:to_str)
           value.to_str
         else

@@ -42,6 +42,14 @@ module JMESPath
         expect(JMESPath.search('a == bigger', data)).to be(false)
       end
 
+      it 'compares hashes that compare their keys by identity' do
+        by_identity = {}.compare_by_identity
+        by_identity['x'.dup] = 1
+        data = { 'a' => { 'x' => 1 }, 'b' => by_identity }
+        expect(JMESPath.search('a == b', data)).to be(true)
+        expect(JMESPath.search('b == a', data)).to be(true)
+      end
+
       it 'does not treat values of different types as equal' do
         data = { 'ary' => [], 'hash' => {}, 'str' => '', 'num' => 0 }
         expect(JMESPath.search('ary == hash', data)).to be(false)
@@ -94,6 +102,12 @@ module JMESPath
       end
     end
 
+    context 'contains' do
+      it 'returns false for a string and a value that is not a string' do
+        expect(JMESPath.search('contains(`"abc"`, `1`)', {})).to be(false)
+      end
+    end
+
     context 'merge' do
       it 'raises an invalid type error for arguments that are not objects' do
         expect { JMESPath.search('merge(`1`)', {}) }.to raise_error(Errors::InvalidTypeError)
@@ -107,7 +121,6 @@ module JMESPath
     context 'invalid arguments' do
       # `1e999` is too large for a float and is parsed as infinity
       invalid = [
-        'contains(`"abc"`, `1`)',
         'ceil(`1e999`)',
         'floor(`1e999`)',
         'to_string(`1e999`)'
